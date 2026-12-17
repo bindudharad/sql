@@ -1,3 +1,195 @@
+CREATE TABLE customers (
+    customer_id INT PRIMARY KEY,
+    customer_name VARCHAR(50),
+    age INT,
+    gender VARCHAR(10),
+    city VARCHAR(30),
+    annual_income INT,
+    spending_score INT,
+    spending_behavior VARCHAR(10)
+);
+
+INSERT INTO customers VALUES
+(1, 'Arun', 22, 'Male', 'Tumkur', 25000, 25, 'Low'),
+(2, 'Priya', 35, 'Female', 'Bangalore', 75000, 82, 'High'),
+(3, 'Rahul', 28, 'Male', 'Mysore', 50000, 55, 'Medium'),
+(4, 'Sneha', 45, 'Female', 'Tumkur', 90000, 90, 'High'),
+(5, 'Kiran', 23, 'Male', 'Hassan', 30000, 35, 'Low'),
+(6, 'Divya', 31, 'Female', 'Bangalore', 65000, 70, 'High'),
+(7, 'Manoj', 40, 'Male', 'Mysore', 42000, 45, 'Medium'),
+(8, 'Anu', 26, 'Female', 'Tumkur', 28000, 20, 'Low'),
+(9, 'Ravi', 52, 'Male', 'Hassan', 85000, 75, 'High'),
+(10, 'Meena', 29, 'Female', 'Bangalore', 48000, 50, 'Medium'),
+(11, 'Suresh', 38, 'Male', 'Mysore', 72000, 68, 'Medium'),
+(12, 'Pooja', 21, 'Female', 'Tumkur', 22000, 15, 'Low'),
+(13, 'Ajay', 33, 'Male', 'Hassan', 95000, 88, 'High'),
+(14, 'Neha', 47, 'Female', 'Bangalore', 56000, 60, 'Medium'),
+(15, 'Vijay', 25, 'Male', 'Mysore', 38000, 30, 'Low');
+
+SELECT * FROM customers;
+
+
+CREATE TABLE dim_customer (
+    customer_key INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    customer_id INT UNIQUE,
+    customer_name VARCHAR(50),
+    age INT,
+    gender VARCHAR(10)
+);
+
+
+CREATE TABLE dim_location (
+    location_key INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    city VARCHAR(30) UNIQUE
+);
+
+CREATE TABLE dim_behavior (
+    behavior_key INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    spending_behavior VARCHAR(10) UNIQUE
+);
+
+
+CREATE TABLE fact_customer_spending (
+    fact_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+
+    customer_key INT REFERENCES dim_customer(customer_key),
+
+    location_key INT REFERENCES dim_location(location_key),
+
+    behavior_key INT REFERENCES dim_behavior(behavior_key),
+
+    annual_income INT,
+
+    spending_score INT,
+
+    UNIQUE (customer_key)
+);
+
+
+CREATE TABLE snow_dim_city (
+    city_key INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    city VARCHAR(30) UNIQUE
+);
+
+
+CREATE TABLE snow_dim_behavior (
+    behavior_key INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    spending_behavior VARCHAR(10) UNIQUE
+);
+
+
+CREATE TABLE snow_dim_customer (
+    customer_key INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    customer_id INT UNIQUE,
+    customer_name VARCHAR(50),
+    age INT,
+    gender VARCHAR(10),
+
+    city_key INT REFERENCES snow_dim_city(city_key),
+
+    behavior_key INT REFERENCES
+    snow_dim_behavior(behavior_key)
+);
+
+
+CREATE TABLE snow_fact_customer_spending (
+    fact_id INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+
+    customer_key INT REFERENCES
+    snow_dim_customer(customer_key),
+
+    annual_income INT,
+    spending_score INT,
+
+    UNIQUE (customer_key)
+);
+
+
+
+INSERT INTO snow_dim_city (city)
+SELECT DISTINCT city
+FROM customers
+ORDER BY city;
+
+
+INSERT INTO snow_dim_behavior (spending_behavior)
+SELECT DISTINCT spending_behavior
+FROM customers
+ORDER BY spending_behavior;
+
+
+INSERT INTO snow_dim_customer
+(customer_id, customer_name, age, gender, city_key, behavior_key)
+
+SELECT
+    c.customer_id,
+    c.customer_name,
+    c.age,
+    c.gender,
+    ci.city_key,
+    b.behavior_key
+
+FROM customers c
+JOIN snow_dim_city ci
+ON c.city = ci.city
+
+JOIN snow_dim_behavior b
+ON c.spending_behavior = b.spending_behavior;
+
+
+
+INSERT INTO snow_fact_customer_spending
+(customer_key, annual_income, spending_score)
+
+SELECT
+    d.customer_key,
+    c.annual_income,
+    c.spending_score
+
+FROM customers c
+JOIN snow_dim_customer d
+ON c.customer_id = d.customer_id;
+
+
+SELECT
+    c.customer_name,
+    ci.city,
+    b.spending_behavior,
+    f.annual_income,
+    f.spending_score
+
+FROM snow_fact_customer_spending f
+
+JOIN snow_dim_customer c
+ON f.customer_key = c.customer_key
+
+JOIN snow_dim_city ci
+ON c.city_key = ci.city_key
+
+JOIN snow_dim_behavior b
+ON c.behavior_key = b.behavior_key;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 CREATE TABLE Customers (
     CustomerID INT PRIMARY KEY,
     Name VARCHAR(50),
