@@ -1,0 +1,163 @@
+CREATE TABLE Customers (
+    CustomerID INT PRIMARY KEY,
+    Name VARCHAR(50),
+    Age INT,
+    Gender VARCHAR(10),
+    City VARCHAR(50)
+);
+
+CREATE TABLE Products (
+    ProductID INT PRIMARY KEY,
+    ProductName VARCHAR(50),
+    Category VARCHAR(50),
+    Price DECIMAL(10,2)
+);
+
+CREATE TABLE Orders (
+    OrderID INT PRIMARY KEY,
+    CustomerID INT REFERENCES Customers(CustomerID),
+    OrderDate DATE,
+    Region VARCHAR(50)
+);
+
+CREATE TABLE OrderDetails (
+    OrderDetailID INT PRIMARY KEY,
+    OrderID INT REFERENCES Orders(OrderID),
+    ProductID INT REFERENCES Products(ProductID),
+    Quantity INT,
+    TotalAmount DECIMAL(10,2)
+);
+
+
+
+
+
+INSERT INTO Customers VALUES
+(1,'Amit',21,'Male','Tumkur'),
+(2,'Priya',25,'Female','Bangalore'),
+(3,'Rahul',30,'Male','Mysore'),
+(4,'Sneha',23,'Female','Delhi'),
+(5,'Kiran',28,'Male','Mumbai'),
+(6,'Anu',24,'Female','Chennai'),
+(7,'Ravi',32,'Male','Pune'),
+(8,'Divya',26,'Female','Hyderabad'),
+(9,'Arun',29,'Male','Kolkata'),
+(10,'Neha',22,'Female','Mangalore');
+
+
+
+
+INSERT INTO Products VALUES
+(1,'Laptop','Electronics',40000),
+(2,'Mobile','Electronics',15000),
+(3,'Shirt','Clothing',1000),
+(4,'Jeans','Clothing',1500),
+(5,'Chair','Furniture',2000),
+(6,'Table','Furniture',5000),
+(7,'Mouse','Electronics',500),
+(8,'Keyboard','Electronics',800),
+(9,'Shoes','Footwear',2000),
+(10,'Bag','Accessories',1200);
+
+
+INSERT INTO Orders VALUES
+(1,1,'2026-01-10','South'),
+(2,2,'2026-01-15','South'),
+(3,3,'2026-02-10','South'),
+(4,4,'2026-02-15','North'),
+(5,5,'2026-03-10','West'),
+(6,6,'2026-03-15','South'),
+(7,7,'2026-04-10','West'),
+(8,8,'2026-04-15','South'),
+(9,9,'2026-05-10','East'),
+(10,10,'2026-05-15','South');
+
+INSERT INTO OrderDetails VALUES
+(1,1,1,1,40000),
+(2,1,7,2,1000),
+(3,2,2,1,15000),
+(4,2,3,2,2000),
+(5,3,4,2,3000),
+(6,3,9,1,2000),
+(7,4,5,2,4000),
+(8,4,6,1,5000),
+(9,5,2,2,30000),
+(10,5,8,1,800),
+(11,6,3,3,3000),
+(12,6,10,2,2400),
+(13,7,1,1,40000),
+(14,7,7,3,1500),
+(15,8,4,2,3000),
+(16,8,9,2,4000),
+(17,9,5,1,2000),
+(18,9,6,2,10000),
+(19,10,8,2,1600),
+(20,10,10,1,1200);
+
+
+
+SELECT Region, SUM(TotalAmount) AS TotalSales
+FROM Orders
+JOIN OrderDetails USING (OrderID)
+GROUP BY Region;
+
+
+SELECT TO_CHAR(OrderDate, 'YYYY-MM') AS Month,
+       SUM(TotalAmount) AS TotalSales
+FROM Orders
+JOIN OrderDetails USING (OrderID)
+GROUP BY Month
+ORDER BY Month;
+
+
+SELECT ProductName, SUM(Quantity) AS TotalSold
+FROM Products
+JOIN OrderDetails USING (ProductID)
+GROUP BY ProductName
+ORDER BY TotalSold DESC
+LIMIT 5;
+
+
+SELECT CustomerID, Name, SUM(TotalAmount) AS TotalPurchase
+FROM Customers
+JOIN Orders USING (CustomerID)
+JOIN OrderDetails USING (OrderID)
+GROUP BY CustomerID, Name;
+
+
+
+CREATE TABLE DimTime (
+    OrderDate DATE PRIMARY KEY
+);
+
+INSERT INTO DimTime
+SELECT DISTINCT OrderDate FROM Orders;
+
+
+CREATE TABLE DimRegion (
+    Region VARCHAR(50) PRIMARY KEY
+);
+
+INSERT INTO DimRegion
+SELECT DISTINCT Region FROM Orders;
+
+
+CREATE TABLE Sales (
+    SalesID INT PRIMARY KEY,
+    CustomerID INT REFERENCES Customers(CustomerID),
+    ProductID INT REFERENCES Products(ProductID),
+    OrderDate DATE REFERENCES DimTime(OrderDate),
+    Region VARCHAR(50) REFERENCES DimRegion(Region),
+    Quantity INT,
+    TotalAmount DECIMAL(10,2)
+);
+
+
+INSERT INTO Sales
+SELECT OrderDetailID, CustomerID, ProductID,
+       OrderDate, Region, Quantity, TotalAmount
+FROM Orders
+JOIN OrderDetails USING (OrderID);
+
+
+
